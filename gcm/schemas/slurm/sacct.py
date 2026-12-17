@@ -28,6 +28,7 @@ class SacctPayload(DerivedCluster):
 
 @dataclass(kw_only=True)
 class Sacct(DerivedCluster):
+    cluster: str
     # Keys documented here: https://slurm.schedmd.com/sacct.html#lbAF
     Account: str = parsed_field(parser=str)
     AdminComment: str = parsed_field(parser=str)

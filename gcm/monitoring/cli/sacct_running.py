@@ -8,6 +8,7 @@ from functools import partial
 from typing import (
     Collection,
     Generator,
+    Hashable,
     Literal,
     Mapping,
     Optional,
@@ -94,10 +95,14 @@ def get_sacct_running(
         cluster=cluster,
         heterogeneous_cluster_v1=heterogeneous_cluster_v1,
     )
+    attributes: dict[Hashable, str | int] = {
+        "cluster": cluster,
+    }
     sacct_data = as_messages(
         schema=Sacct,
         delimiter=delimiter,
         lines=obj.slurm_client.sacct_running(),
+        attributes=attributes,
         derived_cluster_fetcher=derived_cluster_fetcher,
         logger=logger,
     )

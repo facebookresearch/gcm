@@ -8,12 +8,15 @@ from importlib import resources
 from unittest.mock import create_autospec, MagicMock, patch
 
 import pytest
+from gcm.monitoring.cli.sacct_running import get_sacct_running
 from gcm.monitoring.cli.slurm_job_monitor import as_messages
 from gcm.monitoring.clock import time_to_time_aware
 from gcm.monitoring.slurm.client import SlurmCliClient
+from gcm.monitoring.slurm.constants import SLURM_CLI_DELIMITER
 
 from gcm.monitoring.slurm.derived_cluster import get_derived_cluster
 
+from gcm.schemas.slurm.sacct import Sacct
 from gcm.schemas.slurm.sinfo import Sinfo
 from gcm.schemas.slurm.sinfo_node import NodeData, SinfoNode
 from gcm.schemas.slurm.squeue import _truncated_nodelist, JobData
@@ -714,3 +717,34 @@ def test_node_data_parses_slurmd_version() -> None:
         ("node1537", "20.11.8"),
         ("node4180", "20.11.8"),
     ]
+
+
+@pytest.mark.parametrize(
+    "heterogeneous_cluster_v1, expected_derived_cluster",
+    [
+        (False, TEST_CLUSTER),
+        (True, TEST_CLUSTER + ".learnnode0423"),
+    ],
+)
+def test_sacct_running_populates_cluster(
+    heterogeneous_cluster_v1: bool, expected_derived_cluster: str
+) -> None:
+    with resources.path(data, "sample-sacct-running-output.txt") as p:
+        lines = p.read_text().splitlines()
+    obj = MagicMock()
+    obj.slurm_client.sacct_running.return_value = iter(lines)
+    messages = list(
+        get_sacct_running(
+            obj=obj,
+            delimiter=SLURM_CLI_DELIMITER,
+            cluster=TEST_CLUSTER,
+            heterogeneous_cluster_v1=heterogeneous_cluster_v1,
+            logger=logging.getLogger(),
+        )
+    )
+    assert len(messages) > 0
+    for message in messages:
+        assert isinstance(message, Sacct)
+        assert message.cluster == TEST_CLUSTER
+        assert message.derived_cluster == expected_derived_cluster
+        assert message.Cluster == "learnnode"
