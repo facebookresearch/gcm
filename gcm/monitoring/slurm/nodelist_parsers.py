@@ -2,6 +2,7 @@
 # All rights reserved.
 import logging
 import re
+from functools import cache
 from itertools import product
 from typing import Any
 
@@ -76,6 +77,7 @@ def nodelist() -> Parser[str]:
     return nodelist_parser
 
 
+@cache
 def single_node() -> Parser[str]:
     """A single nodename. Currently, only hostnames are supported (e.g. what would be
     returned by `hostname -s`).
@@ -93,6 +95,7 @@ def single_node() -> Parser[str]:
     return parser
 
 
+@cache
 def node_range_expression() -> Parser[str]:
     """Expand a Slurm node range expression into a list of names.
 
@@ -165,6 +168,7 @@ def node_range_expression() -> Parser[str]:
     return parser
 
 
+@cache
 def hostname_prefix() -> Parser[str]:
     def parser(s: str) -> ParseResult[str]:
         # Use hostname_start_end_char which now handles bracket expressions
@@ -177,6 +181,7 @@ def hostname_prefix() -> Parser[str]:
     return parser
 
 
+@cache
 def hostname_start_end_char() -> Parser[str]:
     @typechecked
     def parser(s: str) -> ParseResult[str]:
@@ -213,6 +218,7 @@ def hostname_start_end_char() -> Parser[str]:
     return parser
 
 
+@cache
 def partial_hostname() -> Parser[str]:
     @typechecked
     def parser(s: str) -> ParseResult[str]:
@@ -228,6 +234,7 @@ def partial_hostname() -> Parser[str]:
     return parser
 
 
+@cache
 @typechecked
 def range_expression() -> Parser[str]:
     return chain(
@@ -247,6 +254,7 @@ def range_expression() -> Parser[str]:
     )
 
 
+@cache
 def range_expression_element() -> Parser[str]:
     def parser(s: str) -> ParseResult[str]:
         range_pattern = re.compile(r"^([0-9]+)-([0-9]+)(.*)$")
