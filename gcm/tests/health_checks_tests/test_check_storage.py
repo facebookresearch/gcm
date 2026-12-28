@@ -1,6 +1,7 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 # All rights reserved.
 import logging
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Tuple
@@ -9,7 +10,11 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from gcm.health_checks.checks.check_storage import check_storage, process_disk_size
+from gcm.health_checks.checks.check_storage import (
+    check_storage,
+    process_disk_size,
+    StorageCheckImpl,
+)
 from gcm.health_checks.subprocess import PipedShellCommandOut, ShellCommandOut
 from gcm.health_checks.types import ExitCode
 from gcm.tests.fakes import FakeShellCommandOut
@@ -294,6 +299,37 @@ def test_mounted_directory(
 
     assert result.exit_code == expected[0].value
     assert expected[1] in caplog.text
+
+
+@pytest.mark.parametrize(
+    "directory, mounted",
+    [
+        ("/shared", True),
+        ("/", True),
+        # parent, prefix and source of a mounted directory
+        ("/mnt", False),
+        ("/mnt/data", False),
+        ("/export", False),
+    ],
+)
+def test_get_mount_status_matches_exact_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, directory: str, mounted: bool
+) -> None:
+    fake_mount = tmp_path / "mount"
+    fake_mount.write_text(
+        "#!/bin/sh\n"
+        "echo '/dev/sda1 on / type ext4 (rw,relatime)'\n"
+        "echo '10.37.8.4:/export on /shared type nfs (rw)'\n"
+        "echo '10.37.8.4:/data2 on /mnt/data2 type nfs (rw)'\n"
+    )
+    fake_mount.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+
+    checker = StorageCheckImpl("test cluster", "prolog", "INFO", "/tmp")
+    out = checker.get_mount_status(10, directory, logging.getLogger(__name__))
+
+    assert out.returncode[0] == 0
+    assert bool(out.stdout) == mounted
 
 
 @dataclass
