@@ -1,6 +1,7 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 # All rights reserved.
 import logging
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Collection, List, Optional, Protocol, Tuple
@@ -74,8 +75,10 @@ class StorageCheckImpl:
         self, timeout_secs: int, dir: str, logger: logging.Logger
     ) -> PipedShellCommandOut:
         """Check if the directory is mounted"""
-        logger.info(f"Running command `mount | grep {dir}")
-        return piped_shell_command(["mount", f"grep {dir}"], timeout_secs)
+        # `mount` prints "<source> on <directory> type <fstype> (<options>)"
+        cmd = ["mount", f"grep -F {shlex.quote(f' on {dir} type ')}"]
+        logger.info(f"Running command `{' | '.join(cmd)}`")
+        return piped_shell_command(cmd, timeout_secs)
 
     def check_file_exists(self, f: str, logger: logging.Logger) -> bool:
         logger.info(f"Checking existance of file: {f}")
