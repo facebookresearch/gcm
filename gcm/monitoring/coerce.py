@@ -8,7 +8,7 @@ from typeguard import typechecked
 def non_negative_int(s: str) -> int:
     x = int(s)
     if x < 0:
-        raise ValueError("Expected non-negative integer, but got {x}")
+        raise ValueError(f"Expected non-negative integer, but got {x}")
     return x
 
 
