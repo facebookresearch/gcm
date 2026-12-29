@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pytest
 from click.testing import CliRunner
 
-from gcm.health_checks.checks.check_blockdev import check_blockdev
+from gcm.health_checks.checks.check_blockdev import _parse_smart_data, check_blockdev
 from gcm.health_checks.types import ExitCode
 from gcm.tests.data import health_checks
 
@@ -127,3 +127,15 @@ def test_check_pci(
 
     assert result.exit_code == expected[0].value
     assert expected[1] in caplog.text
+
+
+@pytest.mark.parametrize(
+    "smart_data",
+    [{}, {"nvme_smart_health_information_log": {}}],
+    ids=["no health log", "empty health log"],
+)
+def test_parse_smart_data_without_health_log(smart_data: Dict[str, Any]) -> None:
+    bd_data = _parse_smart_data("nvme0", smart_data)
+
+    assert bd_data.health_log_status is False
+    assert bd_data.read_kbytes == 0

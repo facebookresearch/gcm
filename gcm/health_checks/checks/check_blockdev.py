@@ -157,10 +157,7 @@ def _parse_smart_data(slot_name: str, smart_data: Dict[str, Any]) -> BlockDevice
         "available_spare_threshold": 0,
     }
 
-    health_log_exists = (
-        "nvme_smart_health_information_log" in smart_data
-        and smart_data["nvme_smart_health_information_log"] is not {}
-    )
+    health_log_exists = bool(smart_data.get("nvme_smart_health_information_log"))
     if health_log_exists:
         health_info = smart_data["nvme_smart_health_information_log"]
 
